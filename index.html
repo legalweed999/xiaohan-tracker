@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小韩的减脂记录</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',sans-serif;min-height:100vh;background:linear-gradient(135deg,#fce4ec 0%,#f8bbd0 30%,#f48fb1 60%,#fce4ec 100%);background-attachment:fixed;padding:20px 16px 40px;position:relative;overflow-x:hidden}
+body::before{content:'';position:fixed;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(circle at 20% 50%,rgba(244,143,177,0.3) 0%,transparent 50%),radial-gradient(circle at 80% 20%,rgba(252,228,236,0.4) 0%,transparent 50%),radial-gradient(circle at 50% 80%,rgba(248,187,208,0.3) 0%,transparent 50%);animation:floatBg 20s ease-in-out infinite;z-index:0;pointer-events:none}
+@keyframes floatBg{0%,100%{transform:translate(0,0)}50%{transform:translate(-30px,20px)}}
+.container{max-width:800px;margin:0 auto;position:relative;z-index:1}
+h1{text-align:center;font-size:1.8em;color:#ad1457;margin-bottom:20px;text-shadow:0 1px 2px rgba(0,0,0,0.05)}
+.glass{background:rgba(255,255,255,0.5);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:16px;border:1px solid rgba(255,255,255,0.6);box-shadow:0 4px 20px rgba(173,20,87,0.08);transition:transform 0.2s,box-shadow 0.2s}
+.glass:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(173,20,87,0.12)}
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px}
+.stat-card{padding:16px 12px;text-align:center}
+.stat-card .label{font-size:0.8em;color:#ad1457;margin-bottom:6px;font-weight:500}
+.stat-card .value{font-size:1.5em;font-weight:700;color:#e91e63}
+.stat-card .value.green{color:#4caf50}
+.stat-card .value.small{font-size:1.2em}
+.progress-section{margin:16px 0;padding:16px 20px}.glass
+.progress-labels{display:flex;justify-content:space-between;font-size:0.85em;color:#ad1457;margin-bottom:8px;font-weight:500}
+.progress-bar-bg{height:20px;background:rgba(255,255,255,0.5);border-radius:10px;overflow:hidden;position:relative}
+.progress-bar-fill{height:100%;background:linear-gradient(90deg,#f48fb1,#e91e63);border-radius:10px;transition:width 1s ease;position:relative;min-width:0}
+.progress-bar-fill::after{content:attr(data-pct);position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:0.7em;color:#fff;font-weight:700}
+.progress-pct{text-align:center;margin-top:6px;font-size:0.85em;color:#ad1457;font-weight:600}
+.chart-section{padding:20px;margin:16px 0}
+.chart-section canvas{max-height:260px}
+.meals-section{margin:16px 0}
+.meals-section h2{font-size:1.1em;color:#ad1457;margin-bottom:12px;padding:0 4px}
+.carousel{position:relative;overflow:hidden}
+.carousel-track{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding:4px;scrollbar-width:none}
+.carousel-track::-webkit-scrollbar{display:none}
+.meal-card{min-width:240px;max-width:280px;scroll-snap-align:start;padding:14px;flex-shrink:0}
+.meal-card .meal-title{font-weight:600;color:#ad1457;margin-bottom:8px;font-size:0.95em}
+.meal-card .meal-items{font-size:0.85em;color:#555;margin-bottom:10px;line-height:1.6}
+.meal-card .meal-macros{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;font-size:0.75em;color:#888}
+.meal-card .meal-macros span{background:rgba(233,30,99,0.08);padding:2px 6px;border-radius:6px;text-align:center}
+.carousel-dots{display:flex;justify-content:center;gap:6px;margin-top:10px}
+.carousel-dots .dot{width:8px;height:8px;border-radius:50%;background:rgba(173,20,87,0.2);cursor:pointer;transition:background 0.3s}
+.carousel-dots .dot.active{background:#e91e63}
+.carousel-btn{position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,0.7);border:none;width:30px;height:30px;border-radius:50%;font-size:1em;color:#ad1457;cursor:pointer;z-index:2;backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center}
+.carousel-btn.prev{left:4px}
+.carousel-btn.next{right:4px}
+.no-meals{text-align:center;padding:30px;color:#ad1457;font-size:0.9em}
+.tabs{margin:20px 0 0}
+.tab-header{display:flex;gap:0;margin-bottom:0}
+.tab-btn{flex:1;padding:12px;text-align:center;font-size:0.95em;font-weight:600;color:#ad1457;background:rgba(255,255,255,0.3);border:1px solid rgba(255,255,255,0.4);border-bottom:none;cursor:pointer;transition:background 0.3s;border-radius:16px 16px 0 0}
+.tab-btn.active{background:rgba(255,255,255,0.5);color:#e91e63}
+.tab-content{border-radius:0 0 16px 16px;overflow:hidden}
+.tab-pane{display:none;padding:16px}
+.tab-pane.active{display:block}
+table{width:100%;border-collapse:collapse;font-size:0.85em}
+th{background:rgba(233,30,99,0.08);color:#ad1457;padding:10px 8px;text-align:center;font-weight:600;position:sticky;top:0}
+td{padding:8px;text-align:center;border-bottom:1px solid rgba(233,30,99,0.06);color:#555}
+tr:hover td{background:rgba(233,30,99,0.03)}
+.change-neg{color:#4caf50;font-weight:600}
+.change-pos{color:#e91e63;font-weight:600}
+.diet-day{margin-bottom:8px}
+.diet-day-header{padding:10px 12px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.3);border-radius:10px;font-size:0.9em;color:#ad1457;font-weight:600;transition:background 0.2s}
+.diet-day-header:hover{background:rgba(255,255,255,0.5)}
+.diet-day-header .arrow{transition:transform 0.3s}
+.diet-day-header.open .arrow{transform:rotate(90deg)}
+.diet-day-body{display:none;padding:8px 12px;font-size:0.83em;color:#555;line-height:1.8}
+.diet-day-body.open{display:block}
+.diet-meal-group{margin-bottom:6px}
+.diet-meal-group strong{color:#ad1457}
+.weekly-section{margin:20px 0}
+.weekly-section h2{font-size:1.1em;color:#ad1457;margin-bottom:12px;padding:0 4px}
+.weekly-cards{display:flex;flex-direction:column;gap:12px}
+.week-card{padding:14px 16px}
+.week-card .week-title{font-weight:700;color:#ad1457;margin-bottom:8px}
+.week-card .week-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;font-size:0.85em;color:#555}
+.week-card .week-stats span{display:flex;justify-content:space-between}
+.week-card .week-stats .wlabel{color:#ad1457;font-weight:500}
+.body-info{text-align:center;margin:8px 0 16px;position:relative;display:inline-block;width:100%}
+.body-info-btn{background:none;border:1px dashed rgba(173,20,87,0.3);color:#ad1457;padding:4px 14px;border-radius:20px;font-size:0.8em;cursor:pointer;transition:all 0.3s}
+.body-info-btn:hover{background:rgba(233,30,99,0.06)}
+.body-tooltip{display:none;position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:8px;padding:12px 16px;font-size:0.82em;line-height:1.8;color:#555;text-align:left;white-space:nowrap;z-index:10}
+.body-tooltip.show{display:block}
+footer{text-align:center;margin-top:30px;font-size:0.8em;color:#ad1457;opacity:0.7}
+@media(max-width:500px){
+  .stats-row{grid-template-columns:repeat(3,1fr);gap:8px}
+  .stat-card{padding:12px 6px}
+  .stat-card .value{font-size:1.2em}
+  h1{font-size:1.4em}
+  .meal-card{min-width:200px}
+}
+</style>
+</head>
+<body>
+<div class="container" id="app"></div>
+<script>
+// ===== DATA — edit here =====
+const USER = { name: '小韩', height: 158, age: 33, bmr: 1290, tdee: 1580 };
+const GOAL = 50.0;
+const DAILY_TARGET = { cal: 1250, protein: 80, carbs: 130, fat: 40 };
+
+const DATA = [
+  { date: '2026-05-10', weight: 62.0, exercise: '', note: '建档日' },
+];
+
+const MEALS = [
+  // { date: '2026-05-10', meal: '早餐 8:00', items: '全麦吐司1片, 鸡蛋1个, 牛奶200ml', cal: 320, protein: 18, carbs: 30, fat: 12, fiber: 3 },
+];
+// ===== END DATA =====
+
+const WEEKDAYS = ['日','一','二','三','四','五','六'];
+function fmt(d){ return d }
+function weekday(d){ return '周'+WEEKDAYS[new Date(d).getDay()] }
+function bmi(w){ return (w/((USER.height/100)**2)).toFixed(1) }
+
+function render(){
+  const start = DATA[0]?.weight || 0;
+  const latest = DATA[DATA.length-1]?.weight || start;
+  const lost = start - latest;
+  const toGoal = latest - GOAL;
+  const totalToLose = start - GOAL;
+  const pct = totalToLose>0 ? Math.min(100, Math.max(0, (lost/totalToLose*100))).toFixed(1) : 0;
+  const today = new Date().toISOString().slice(0,10);
+  const todayMeals = MEALS.filter(m=>m.date===today);
+
+  // weeks calc
+  const startDate = new Date(DATA[0]?.date);
+  const daysSinceStart = DATA.length>1 ? (new Date(DATA[DATA.length-1].date)-startDate)/(86400000) : 0;
+  const weeksSinceStart = daysSinceStart/7;
+  const avgWeeklyLoss = weeksSinceStart>=1 ? (lost/weeksSinceStart).toFixed(2) : '--';
+
+  let html = `<h1>⭐ ${USER.name}的减脂记录</h1>`;
+  // body info
+  html += `<div class="body-info"><button class="body-info-btn" onclick="document.querySelector('.body-tooltip').classList.toggle('show')">📋 身体数据</button><div class="body-tooltip glass">
+    身高：${USER.height}cm ｜ 年龄：${USER.age}岁<br>
+    BMI：${bmi(latest)} ｜ BMR：~${USER.bmr} kcal<br>
+    TDEE：~${USER.tdee} kcal ｜ 目标摄入：${DAILY_TARGET.cal} kcal/天<br>
+    蛋白质：${DAILY_TARGET.protein}g ｜ 碳水：${DAILY_TARGET.carbs}g ｜ 脂肪：${DAILY_TARGET.fat}g
+  </div></div>`;
+
+  // stats row 1
+  html += `<div class="stats-row">
+    <div class="stat-card glass"><div class="label">起始体重</div><div class="value">${start.toFixed(1)}<small>kg</small></div></div>
+    <div class="stat-card glass"><div class="label">今日体重</div><div class="value">${latest.toFixed(1)}<small>kg</small></div></div>
+    <div class="stat-card glass"><div class="label">已减</div><div class="value green">${lost.toFixed(1)}<small>kg</small></div></div>
+  </div>`;
+  // stats row 2
+  html += `<div class="stats-row">
+    <div class="stat-card glass"><div class="label">目标</div><div class="value small">${GOAL.toFixed(1)}<small>kg</small></div></div>
+    <div class="stat-card glass"><div class="label">距目标</div><div class="value small">${toGoal.toFixed(1)}<small>kg</small></div></div>
+    <div class="stat-card glass"><div class="label">周均减重</div><div class="value small green">${avgWeeklyLoss}${avgWeeklyLoss!=='--'?'<small>kg</small>':''}</div></div>
+  </div>`;
+
+  // progress
+  html += `<div class="glass" style="padding:16px 20px;margin:16px 0">
+    <div class="progress-labels"><span>${start.toFixed(1)}kg</span><span>${GOAL.toFixed(1)}kg</span></div>
+    <div class="progress-bar-bg"><div class="progress-bar-fill" style="width:${pct}%" data-pct="${pct}%"></div></div>
+    <div class="progress-pct">已完成 ${pct}%</div>
+  </div>`;
+
+  // chart
+  html += `<div class="chart-section glass"><canvas id="weightChart"></canvas></div>`;
+
+  // today meals
+  html += `<div class="meals-section"><h2>🍽️ 今日饮食</h2>`;
+  if(todayMeals.length===0){
+    html += `<div class="glass no-meals">今天还没有饮食记录 🌸</div>`;
+  } else {
+    html += `<div class="carousel"><button class="carousel-btn prev" onclick="scrollCarousel(-1)">‹</button><div class="carousel-track" id="carouselTrack">`;
+    todayMeals.forEach(m=>{
+      html += `<div class="meal-card glass">
+        <div class="meal-title">${m.meal}</div>
+        <div class="meal-items">${m.items.replace(/,\s*/g,'<br>')}</div>
+        <div class="meal-macros">
+          <span>🔥 ${m.cal} kcal</span><span>🥩 蛋白${m.protein}g</span>
+          <span>🍚 碳水${m.carbs}g</span><span>🧈 脂肪${m.fat}g</span>
+        </div>
+      </div>`;
+    });
+    html += `</div><button class="carousel-btn next" onclick="scrollCarousel(1)">›</button>`;
+    html += `<div class="carousel-dots" id="carouselDots"></div></div>`;
+  }
+  html += `</div>`;
+
+  // tabs
+  html += `<div class="tabs">
+    <div class="tab-header">
+      <div class="tab-btn active" onclick="switchTab(0)">📋 每日明细</div>
+      <div class="tab-btn" onclick="switchTab(1)">🍽️ 每日饮食</div>
+    </div>
+    <div class="tab-content glass">
+      <div class="tab-pane active" id="tabWeight">
+        <table><thead><tr><th>日期</th><th>星期</th><th>体重</th><th>变化</th><th>运动</th><th>备注</th></tr></thead><tbody>`;
+  [...DATA].reverse().forEach((d,i,arr)=>{
+    const prev = i<arr.length-1 ? arr[i+1].weight : d.weight;
+    const change = d.weight - prev;
+    const cls = change<0?'change-neg':change>0?'change-pos':'';
+    html += `<tr><td>${d.date.slice(5)}</td><td>${weekday(d.date)}</td><td>${d.weight.toFixed(1)}</td><td class="${cls}">${change===0?'--':(change>0?'+':'')+change.toFixed(1)}</td><td>${d.exercise||'--'}</td><td>${d.note||''}</td></tr>`;
+  });
+  html += `</tbody></table></div>
+      <div class="tab-pane" id="tabDiet">`;
+  // group meals by date
+  const mealsByDate = {};
+  MEALS.forEach(m=>{ (mealsByDate[m.date]=mealsByDate[m.date]||[]).push(m) });
+  const mealDates = Object.keys(mealsByDate).sort().reverse();
+  if(mealDates.length===0){
+    html += `<div class="no-meals">暂无饮食记录</div>`;
+  }
+  mealDates.forEach(date=>{
+    const ms = mealsByDate[date];
+    const totalCal = ms.reduce((s,m)=>s+m.cal,0);
+    html += `<div class="diet-day"><div class="diet-day-header" onclick="toggleDiet(this)"><span>${date.slice(5)} ${weekday(date)} — ${totalCal} kcal</span><span class="arrow">▶</span></div><div class="diet-day-body">`;
+    ms.forEach(m=>{
+      html += `<div class="diet-meal-group"><strong>${m.meal}</strong><br>${m.items.replace(/,\s*/g,' / ')}<br><small>🔥${m.cal} 🥩${m.protein}g 🍚${m.carbs}g 🧈${m.fat}g 🌿${m.fiber||0}g</small></div>`;
+    });
+    html += `</div></div>`;
+  });
+  html += `</div></div></div>`;
+
+  // weekly summary
+  const weeks = buildWeeks();
+  if(weeks.length>0){
+    html += `<div class="weekly-section"><h2>📊 每周汇总</h2><div class="weekly-cards">`;
+    weeks.forEach(w=>{
+      html += `<div class="week-card glass"><div class="week-title">第${w.num}周 (${w.range})</div><div class="week-stats">
+        <span><span class="wlabel">起始</span>${w.startW.toFixed(1)}kg</span>
+        <span><span class="wlabel">结束</span>${w.endW.toFixed(1)}kg</span>
+        <span><span class="wlabel">周减</span>${w.loss.toFixed(1)}kg</span>
+        <span><span class="wlabel">日均热量</span>${w.avgCal||'--'} kcal</span>
+      </div></div>`;
+    });
+    html += `</div></div>`;
+  }
+
+  html += `<footer>Tony 😏 为${USER.name}定制</footer>`;
+  document.getElementById('app').innerHTML = html;
+  drawChart();
+}
+
+function buildWeeks(){
+  if(DATA.length<2) return [];
+  const weeks=[];
+  const s = new Date(DATA[0].date);
+  const dow = s.getDay();
+  // align to Monday
+  const weekStart = new Date(s); weekStart.setDate(s.getDate()-((dow+6)%7));
+  let wNum=1;
+  let cur = new Date(weekStart);
+  while(true){
+    const wEnd = new Date(cur); wEnd.setDate(cur.getDate()+6);
+    const cs=cur.toISOString().slice(0,10), ce=wEnd.toISOString().slice(0,10);
+    const wd = DATA.filter(d=>d.date>=cs && d.date<=ce);
+    if(wd.length===0) break;
+    const wMeals = MEALS.filter(m=>m.date>=cs && m.date<=ce);
+    const mealDays = [...new Set(wMeals.map(m=>m.date))].length;
+    const totalCal = wMeals.reduce((s,m)=>s+m.cal,0);
+    weeks.push({num:wNum, range:`${cs.slice(5)} ~ ${ce.slice(5)}`, startW:wd[0].weight, endW:wd[wd.length-1].weight, loss:wd[0].weight-wd[wd.length-1].weight, avgCal:mealDays?Math.round(totalCal/mealDays):null});
+    wNum++;
+    cur = new Date(wEnd); cur.setDate(cur.getDate()+1);
+    if(cur > new Date(DATA[DATA.length-1].date)) break;
+  }
+  return weeks;
+}
+
+function drawChart(){
+  const ctx = document.getElementById('weightChart');
+  if(!ctx) return;
+  const gradient = ctx.getContext('2d').createLinearGradient(0,0,0,260);
+  gradient.addColorStop(0,'rgba(233,30,99,0.3)');
+  gradient.addColorStop(1,'rgba(233,30,99,0.02)');
+  new Chart(ctx,{type:'line',data:{
+    labels:DATA.map(d=>d.date.slice(5)),
+    datasets:[{label:'体重 (kg)',data:DATA.map(d=>d.weight),borderColor:'#e91e63',backgroundColor:gradient,fill:true,tension:0.3,pointBackgroundColor:'#e91e63',pointRadius:4,pointHoverRadius:6},{label:'目标',data:DATA.map(()=>GOAL),borderColor:'rgba(76,175,80,0.4)',borderDash:[6,4],pointRadius:0,fill:false}]
+  },options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{min:Math.min(GOAL-2,Math.min(...DATA.map(d=>d.weight))-1),max:Math.max(...DATA.map(d=>d.weight))+1,ticks:{callback:v=>v+'kg'}}}}});
+}
+
+function switchTab(i){
+  document.querySelectorAll('.tab-btn').forEach((b,j)=>b.classList.toggle('active',j===i));
+  document.querySelectorAll('.tab-pane').forEach((p,j)=>p.classList.toggle('active',j===i));
+}
+
+function toggleDiet(el){
+  el.classList.toggle('open');
+  el.nextElementSibling.classList.toggle('open');
+}
+
+function scrollCarousel(dir){
+  const track=document.getElementById('carouselTrack');
+  if(track) track.scrollBy({left:dir*260,behavior:'smooth'});
+}
+
+render();
+</script>
+</body>
+</html>
